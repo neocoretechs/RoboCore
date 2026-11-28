@@ -428,7 +428,7 @@ public class MarlinspikeManager implements Serializable {
 		case "LeftStickX":
 			de.setManualcontrol(new StickAxisLeftX());
 			break;
-		case "RLeftStickY":
+		case "LeftStickY":
 			de.setManualcontrol(new StickAxisLeftY());
 			break;
 		case "LeftStick":
