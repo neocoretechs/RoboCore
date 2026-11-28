@@ -39,6 +39,6 @@ public final class SlotHandler implements Serializable {
 	
 	@Override
 	public String toString() {
-		return String.format("$s Slot=%d DeviceName=%s", this.getClass().getName(), slot, deviceName);
+		return String.format("%s Slot=%d DeviceName=%s", this.getClass().getName(), slot, deviceName);
 	}
 }
