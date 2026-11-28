@@ -1,4 +1,7 @@
 package com.neocoretechs.robocore.config;
+
+import java.util.Arrays;
+
 /**
  * Defines a Trigger axis. Upon configuration we have to set the position of the axis desired.
  * We do this through the constructor.
@@ -45,5 +48,9 @@ public final class TriggerAxis implements AxisInterface<Integer[]> {
 	@Override
 	public boolean isButton() {
 		return false;
+	}
+	@Override
+	public String toString() {
+		return String.format("%s type=%s, nameArray=%s, positionArray=%s",this.getClass().getName(), type, Arrays.toString(nameArray), Arrays.toString(positionArray));
 	}
 }

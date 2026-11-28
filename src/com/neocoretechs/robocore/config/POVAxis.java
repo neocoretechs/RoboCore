@@ -1,5 +1,7 @@
 package com.neocoretechs.robocore.config;
 
+import java.util.Arrays;
+
 import com.neocoretechs.robocore.config.POVAxis.POVType;
 
 /**
@@ -117,5 +119,9 @@ public final class POVAxis implements AxisInterface<Integer[]> {
 	@Override
 	public boolean isButton() {
 		return false;
+	}
+	@Override
+	public String toString() {
+		return String.format("%s type=%s, nameArray=%s, positionArray=[6]",this.getClass().getName(), type, Arrays.toString(nameArray));
 	}
 }

@@ -22,7 +22,9 @@ import com.neocoretechs.robocore.config.RobotInterface;
 import com.neocoretechs.robocore.config.SlotEntry;
 import com.neocoretechs.robocore.config.DeviceEntry;
 import com.neocoretechs.robocore.config.TypedWrapper;
-import com.neocoretechs.robocore.config.StickAxis;
+import com.neocoretechs.robocore.config.StickAxisRight;
+import com.neocoretechs.robocore.config.StickAxisRightX;
+import com.neocoretechs.robocore.config.StickAxisRightY;
 import com.neocoretechs.robocore.config.TriggerAxis;
 import com.neocoretechs.robocore.config.POVAxis;
 import com.neocoretechs.robocore.config.Button;
@@ -411,14 +413,14 @@ public class MarlinspikeManager implements Serializable {
 			System.out.printf("%s.configureManualControl axis type %s attribute device %s%n", this.getClass().getName(), axisType, de);
 		}
 		switch(axisType) {
-		case "Stick":
-			Optional<Integer> x = Optional.ofNullable(control.get("AxisX")).filter(String.class::isInstance).map(e -> Integer.parseInt((String) e));
-			if(x.isEmpty())
-				throw new RuntimeException(String.format("%s.configureManualControl AxisX missing from config for %s%n",this.getClass().getName(), de));
-			Optional<Integer> y = Optional.ofNullable(control.get("AxisY")).filter(String.class::isInstance).map(e -> Integer.parseInt((String) e));
-			if(y.isEmpty())
-				throw new RuntimeException(String.format("%s.configureManualControl AxisY missing from config for %s%n",this.getClass().getName(), de));
-			de.setManualcontrol(new StickAxis(new int[]{x.get(),y.get()}));
+		case "RightStickX":
+			de.setManualcontrol(new StickAxisRightX());
+			break;
+		case "RightStickY":
+			de.setManualcontrol(new StickAxisRightY());
+			break;
+		case "RightStick":
+			de.setManualcontrol(new StickAxisRight());
 			break;
 		case "Trigger":
 			Optional<Integer> ax = Optional.ofNullable(control.get("Axis")).filter(String.class::isInstance).map(e -> Integer.parseInt((String) e));
@@ -564,7 +566,6 @@ public class MarlinspikeManager implements Serializable {
 	public ArrayList<TypeSlotChannelEnable> getTypeSlotChannelEnable(DeviceEntry deviceEntry) {
 		return deviceToType.get(deviceEntry);
 	}
-	
 	
 	/**
 	 * Get the table of slots to types

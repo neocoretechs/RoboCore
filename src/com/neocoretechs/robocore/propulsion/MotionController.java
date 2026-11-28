@@ -169,7 +169,10 @@ import trajectory_msgs.ComeToHeadingStamped;
  *Button Select - Select<br>
  *Button Mode - Mode<br><br>
  *</pre>
- *
+ * For generic PS3 controller, primary stick functions are in Axis float array:<br>
+ * left stick 0 Left/Right, Left stick 2 Up/Down.<br> 
+ * Right stick 1 Left/Right, 3 Up/Down  in the ranges -1 to 1<br>
+ * For both sticks directions to the left and direction up give negative values <br>
  * Process joystick messages. <p>
  * The buttons are basically hardwired to predefined functions, and LUN[0] and LUN[1] are typically assigned device names LeftWheel
  * and RightWheel and the 2 axes of stick specified in the config file are blended into a steering speed and angle based on the 2 axes,

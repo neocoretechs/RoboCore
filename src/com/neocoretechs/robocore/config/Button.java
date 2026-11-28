@@ -1,4 +1,7 @@
 package com.neocoretechs.robocore.config;
+
+import java.util.Arrays;
+
 /**
  * Defines a Button. Upon configuration we have to set the position of the button desired.
  * We do this through the constructor. Though a button is a button, and not an axis, we define it in properties as
@@ -75,5 +78,9 @@ public final class Button implements AxisInterface<Integer[]> {
 	@Override
 	public boolean isButton() {
 		return true;
+	}
+	@Override
+	public String toString() {
+		return String.format("%s type=%s, nameArray=%s, positionArray=%s",this.getClass().getName(), type, Arrays.toString(nameArray), Arrays.toString(positionArray));
 	}
 }

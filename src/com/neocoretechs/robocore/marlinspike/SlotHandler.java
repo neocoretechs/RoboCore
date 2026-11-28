@@ -1,11 +1,9 @@
 package com.neocoretechs.robocore.marlinspike;
 
-import java.io.IOException;
 import java.io.Serializable;
-import java.util.Arrays;
+
 import java.util.NoSuchElementException;
 
-import com.neocoretechs.robocore.config.Robot;
 /**
  * This class defines the internal slot handler to control a drive via a single slot designation
  * Whereas we had subscribers for each named LUN device when another node processed movement commands
@@ -37,5 +35,10 @@ public final class SlotHandler implements Serializable {
 	
 	public String getName() {
 		return deviceName;
+	}
+	
+	@Override
+	public String toString() {
+		return String.format("$s Slot=%d DeviceName=%s", this.getClass().getName(), slot, deviceName);
 	}
 }

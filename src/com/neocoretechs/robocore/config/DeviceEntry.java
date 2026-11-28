@@ -113,7 +113,7 @@ public class DeviceEntry implements Serializable {
 	}
 	@Override
 	public String toString() {
-		return String.format("%s %s %s Node=%s Topic=%s LUN=%d Control=%s%n", this.getClass().getName(), robot, Name, NodeName, topicName, LUN, controlHost);
+		return String.format("%s %s %s Node=%s Topic=%s LUN=%d Control=%s%n", this.getClass().getName(), robot.getName(), Name, NodeName, topicName, LUN, controlHost);
 	}
 
 }
