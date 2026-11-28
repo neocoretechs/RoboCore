@@ -25,6 +25,9 @@ import com.neocoretechs.robocore.config.TypedWrapper;
 import com.neocoretechs.robocore.config.StickAxisRight;
 import com.neocoretechs.robocore.config.StickAxisRightX;
 import com.neocoretechs.robocore.config.StickAxisRightY;
+import com.neocoretechs.robocore.config.StickAxisLeft;
+import com.neocoretechs.robocore.config.StickAxisLeftX;
+import com.neocoretechs.robocore.config.StickAxisLeftY;
 import com.neocoretechs.robocore.config.TriggerAxis;
 import com.neocoretechs.robocore.config.POVAxis;
 import com.neocoretechs.robocore.config.Button;
@@ -421,6 +424,15 @@ public class MarlinspikeManager implements Serializable {
 			break;
 		case "RightStick":
 			de.setManualcontrol(new StickAxisRight());
+			break;
+		case "LeftStickX":
+			de.setManualcontrol(new StickAxisLeftX());
+			break;
+		case "RLeftStickY":
+			de.setManualcontrol(new StickAxisLeftY());
+			break;
+		case "LeftStick":
+			de.setManualcontrol(new StickAxisLeft());
 			break;
 		case "Trigger":
 			Optional<Integer> ax = Optional.ofNullable(control.get("Axis")).filter(String.class::isInstance).map(e -> Integer.parseInt((String) e));
