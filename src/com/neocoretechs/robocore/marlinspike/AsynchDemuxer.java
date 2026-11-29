@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 
 import com.neocoretechs.robocore.SynchronizedThreadManager;
 import com.neocoretechs.robocore.machine.bridge.CircularBlockingDeque;
@@ -134,6 +135,7 @@ public class AsynchDemuxer implements Runnable {
 	public static boolean DEBUG = false;
 	private static boolean PORTDEBUG = false;
 	private volatile boolean shouldRun = true;
+	private CountDownLatch isRunning = new CountDownLatch(1);
 	private DataPortCommandInterface dataPort;
 	//public CyclicBarrier mutexWrite = new CyclicBarrier(3);
 	private CircularBlockingDeque<String> requestQueue = new CircularBlockingDeque<String>(16);
@@ -731,11 +733,21 @@ public class AsynchDemuxer implements Runnable {
 		// spin the main loop to read lines from the Marlinspike and muxx them
 		//SynchronizedThreadManager.startSupervisorThread();
 		SynchronizedThreadManager.getInstance().spin(this, "ASYNCHDEMUXER");
-
+		try {
+			isRunning.await();
+		} catch (InterruptedException e) {
+		}
 		if(DEBUG)
 			System.out.println("AsynchDemuxer.Init END OF INITIALIZATION of topic listeners for status and MCode responses to Marlinspike directives. Total of "+topics.size());
 	}
 	
+	public boolean getIsRunning() {
+		return isRunning.getCount() == 0;
+	}
+	
+	public boolean isRequestQueueEmpty() {
+		return requestQueue.isEmpty();
+	}
 	//
 	// Methods to extract data from the line acquired from the serial port read
 	//
@@ -848,6 +860,7 @@ public class AsynchDemuxer implements Runnable {
 		ArrayList<String> payload;
 		while(shouldRun) {
 			try {
+				isRunning.countDown();
 				if(DEBUG)
 					System.out.println("AsynchDemux "+this+" queue="+requestQueue.size());
 				long cmdTime = System.nanoTime();
@@ -885,6 +898,7 @@ public class AsynchDemuxer implements Runnable {
 				//shouldRun = false;
 			}				
 		}
+		isRunning = new CountDownLatch(1);
 		System.out.println(this.getClass().getName()+" "+Thread.currentThread().getName()+" exiting run...");
 	}
 	/**

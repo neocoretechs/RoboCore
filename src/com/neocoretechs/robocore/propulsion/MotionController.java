@@ -427,7 +427,6 @@ public class MotionController extends AbstractNodeMain {
 	static final long SHUTDOWN_NS = 250000;
 	static long lastCmdTime = System.nanoTime();
 	
-
 	Object statMutex = new Object(); 
 	Object navMutex = new Object();
 	//private String host;

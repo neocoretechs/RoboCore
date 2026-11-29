@@ -89,7 +89,17 @@ public class MarlinspikeControl implements MarlinspikeControlInterface, Serializ
 					else
 						throw new IOException("bad activation");
 				} else {
-					throw new IOException("unsupported type:"+item.getClass());
+					if(item instanceof Integer) {
+						Integer it = (Integer)item;
+						int[] primitive = new int[1];
+						primitive[0] = it;
+						String act = tsce.genActivate(primitive);
+						if(act != null)
+							asynchDemuxer.addWrite(act);
+						else
+							throw new IOException("bad activation");
+					} else
+						throw new IOException("unsupported type:"+item.getClass());
 				}
 		}
 	}

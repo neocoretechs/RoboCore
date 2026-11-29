@@ -329,8 +329,15 @@ public class MarlinspikeManager implements Serializable {
 		if(DEBUG)
 			System.out.printf("%s.init queue:%d%n",this.getClass().getName(),startup.size());
 		if(startup.size() > 0) {
-			for(int i = 0; i < asynchDemuxer.length; i++)
-			asynchDemuxer[i].config(startup);
+			for(int i = 0; i < asynchDemuxer.length; i++) {
+				asynchDemuxer[i].config(startup);
+				while(!asynchDemuxer[i].isRequestQueueEmpty())
+					try {
+						Thread.sleep(10);
+					} catch (InterruptedException e) {
+						break;
+					}
+			}
 		}
 	}
 	/**
@@ -619,50 +626,30 @@ public class MarlinspikeManager implements Serializable {
 	
 	public static void main(String[] args) throws IOException {	
 		System.out.println(Arrays.toString((typeNames.values())));
-		RobotInterface robot = new Robot();
-		MarlinspikeManager mm = new MarlinspikeManager(robot);
-		mm.createControllers(true);
-		System.out.println("Control for DiffDrive:"+mm.getMarlinspikeControl("DiffDrive"));
-		System.out.println("Control for BoomActuator:"+mm.getMarlinspikeControl("BoomActuator"));
-		System.out.println("Control for LEDDriver:"+mm.getMarlinspikeControl("LEDDriver"));
-		try {
-			System.out.println("Control for BogusWheel:"+mm.getMarlinspikeControl("BogusWheel"));
-		} catch(NoSuchElementException nse) { System.out.println("passed");}
-		Stream.of(mm.deviceToType).flatMap(map -> map.entrySet().stream()).forEach(e -> System.out.println(e));
-		Collection<ArrayList<TypeSlotChannelEnable>> tsce = mm.getTypeSlotChannelEnable();
-		System.out.println("---1--");
-		for(ArrayList<TypeSlotChannelEnable> tta : tsce) {
-			System.out.println("+++++");
-			for(TypeSlotChannelEnable tt: tta)
-				System.out.println(tt);
+		System.out.println("Using Robot:"+System.getProperty("Robot"));
+		RobotInterface robot = new Robot(System.getProperty("Robot"));
+		MarlinspikeManager mm = robot.getManager();
+		MarlinspikeControlInterface mci = mm.getMarlinspikeControl("BoomActuator");//("DiffDrive");
+		System.out.println(mci.reportAllControllerStatus());
+		while(true) {
+			//mci.setDeviceLevels("Slot0", new int[] {500 ,500});
+		for(int i = 0; i < 50; i++) {
+			mci.setDeviceLevels("Slot0",500);
+			try {
+				Thread.sleep(100);
+			} catch (InterruptedException e1) {
+				e1.printStackTrace();
+			}
 		}
-		System.out.println("---1--");
-		System.out.println("---2--");
-		for(ArrayList<TypeSlotChannelEnable> tta : tsce) {
-			Collection<DeviceEntry> listNodeDevice = mm.getDeviceEntryByType(tta);
-			System.out.println("+++++");
-			for(DeviceEntry ndd : listNodeDevice)
-				System.out.println(ndd);
+		for(int i = 0; i < 100; i++) {
+			mci.setDeviceLevels("Slot0",-500);
+			try {
+				Thread.sleep(100);
+			} catch (InterruptedException e1) {
+				e1.printStackTrace();
+			}
 		}
-		System.out.println("---2--");
-		System.out.println("MarlinspikeControl for DiffDrive:"+mm.getMarlinspikeControl("DiffDrive"));
-		try {
-		System.out.println("MarlinspikeControl for BogusWheel:"+mm.getMarlinspikeControl("BogusWheel"));
-		} catch(NoSuchElementException nse) { System.out.println("passed");}
-		System.out.println("-----");
-		//for(Object n : mm.aggregate(mm.lun, "NodeName"))
-		//	System.out.println(n);
-		//System.out.println("----");
-		//for(Object n : mm.aggregate(mm.lun,"Controller"))
-		//	System.out.println(n);
-		//System.out.println("----");
-		for(int i = 0; i < mm.lun.length; i++) {
-			System.out.println(i+".)"+mm.lun[i].get("Name")+","+mm.lun[i].get("NodeName")+","+mm.lun[i].get("Controller")+","+
-		mm.lun[i].get("Type")+","+mm.lun[i].get("Slot")+","+mm.lun[i].get("SignalPin0")+","+mm.lun[i].get("Channel")+","+
-					mm.lun[i].get("EnablePin")+","+mm.lun[i].get("Direction")+","+mm.lun[i].get("EncoderPin"));
 		}
-		
 	}
-
 
 }

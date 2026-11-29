@@ -33,8 +33,8 @@ public final class StickAxisLeftY implements AxisInterface<Integer[]> {
 	@Override
 	public Integer[] matches(float[] axes) {
 		Integer[] res = new Integer[1];
-		float y = Math.abs(axes[positionArray[0]]);
-		if (y < 0.008f) {
+		float y = axes[positionArray[0]];
+		if (Math.abs(y) < 0.008f) {
 		    y = 0;
 		}
 		res[0] = -(int)(y*1000.0f);
