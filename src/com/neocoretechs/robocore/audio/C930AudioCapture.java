@@ -23,6 +23,7 @@ public class C930AudioCapture implements Runnable {
             }
         }
         if (line == null) {
+        	
             throw new IllegalStateException("Logitech C930e audio capture line not found");
         }
         line.open(format, 8192); // 8KB internal ring buffer
