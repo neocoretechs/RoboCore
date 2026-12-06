@@ -10,9 +10,13 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
+import com.neocoretechs.robocore.machine.bridge.CircularBlockingDeque;
+
 public class ParseTest {
 	static Stack<String> stack = new Stack<String>();
 	static ArrayList<String> visited = new ArrayList<String>();
+	public static boolean queueResults = false;
+	public static CircularBlockingDeque<String> resultQueue = new CircularBlockingDeque<String>(512000);
 	
 	private static String parseFile(File f, String xPath) throws Exception {
 		Document doc = Jsoup.parse(f, "UTF-8", f.toURI().toString());
@@ -77,7 +81,7 @@ public class ParseTest {
 	public static void extractContent() throws Exception {
 		while (!stack.isEmpty()) {
 		    String file = stack.pop();
-		    System.out.println(">>> parsing file from link: " + file);
+		    //System.out.println(">>> parsing file from link: " + file);
 		    String fileTrim;
 		    if (file.startsWith("file:/"))
 		        fileTrim = file.substring(6);
@@ -91,13 +95,21 @@ public class ParseTest {
 		    String methods = parseFile(f, "//table[contains(@class,'memberSummary')]//td[@class='colLast']");
 		    String details = parseFile(f, "//div[@class='details']//div[contains(@class,'block')]");
 
-		    if(desc != null && desc.trim().length() > 0)
-		    	System.out.println("DESCRIPTION:\n" + desc);
-		    if(methods != null && methods.trim().length() > 0)
-		    	System.out.println("METHOD SUMMARY:\n" + methods);
-		    if(details != null && details.trim().length() > 0)
-		    	System.out.println("DETAILS:\n" + details);
-
+		    if(desc != null && desc.trim().length() > 0) {
+		    	//System.out.println("DESCRIPTION in file "+file+":\n" + desc);
+			    if(queueResults)
+			    	resultQueue.addLast("DESCRIPTION in file "+file+":\n" + desc);
+		    }
+		    if(methods != null && methods.trim().length() > 0) {
+		    	//System.out.println("METHOD SUMMARY in file "+file+":\n" + methods);
+			    if(queueResults)
+			    	resultQueue.addLast("METHOD SUMMARY in file "+file+":\n" + methods);
+		    }
+		    if(details != null && details.trim().length() > 0) {
+		    	//System.out.println("DETAILS in file "+file+":\n" + details);
+			    if(queueResults)
+			    	resultQueue.addLast("DETAILS in file "+file+":\n" + details);
+		    }
 		    // Continue traversal
 		    parseLinks(f);
 		}
@@ -105,19 +117,27 @@ public class ParseTest {
 	public static void extractContentUrl() throws Exception {
 		while (!stack.isEmpty()) {
 		    String url = stack.pop();
-		    System.out.println(">>> parsing file from url: " + url);
+		    //System.out.println(">>> parsing file from url: " + url);
 		    // Extract real content
 		    String desc = parseUrl(url, "//div[@class='description']//div[@class='block']");
 		    String methods = parseUrl(url, "//table[contains(@class,'memberSummary')]//td[@class='colLast']");
 		    String details = parseUrl(url, "//div[@class='details']//div[contains(@class,'block')]");
 
-		    if(desc != null && desc.trim().length() > 0)
-		    	System.out.println("DESCRIPTION:\n" + desc);
-		    if(methods != null && methods.trim().length() > 0)
-		    	System.out.println("METHOD SUMMARY:\n" + methods);
-		    if(details != null && details.trim().length() > 0)
-		    	System.out.println("DETAILS:\n" + details);
-
+		    if(desc != null && desc.trim().length() > 0) {
+		    	//System.out.println("DESCRIPTION in URL "+url+":\n" + desc);
+			    if(queueResults)
+			    	resultQueue.addLast("DESCRIPTION in URL "+url+":\n" + desc);
+		    }
+		    if(methods != null && methods.trim().length() > 0) {
+		    	//System.out.println("METHOD SUMMARY in URL "+url+":\n" + methods);
+			    if(queueResults)
+			    	resultQueue.addLast("METHOD SUMMARY in URL "+url+":\n" + methods);
+		    }
+		    if(details != null && details.trim().length() > 0) {
+		    	//System.out.println("DETAILS in URL "+url+":\n" + details);
+			    if(queueResults)
+			    	resultQueue.addLast("DETAILS in URL "+url+":\n" + details);
+		    }
 		    // Continue traversal
 		    parseLinks(url);
 		}
@@ -126,38 +146,51 @@ public class ParseTest {
 		while (!stack.isEmpty()) {
 		    String file = stack.pop();
 		    String fileTrim;
-			System.out.println(">>>parsing file from link:"+file);
+			//System.out.println(">>>parsing file from link:"+file);
 			if(file.startsWith("file:/"))
 				fileTrim = file.substring(6);
 			else
 				fileTrim = file;
 			File f = new File(fileTrim);
 		    String s = ParseTest.parseFile(f,"//a");
-			if(s != null)
+			if(s != null) {
 				System.out.println(s);
-			else
-				System.out.println("no text for "+f);
+			    if(queueResults) {
+				    resultQueue.addLast(">>>parsing file from link:"+file);
+			    	resultQueue.addLast(s);
+			    }
+			} //else
+				//System.out.println("no text for "+f);
 		}
 	}
 	public static void extractStructureUrl() throws Exception {
 		while (!stack.isEmpty()) {
 		    String url = stack.pop();
-			System.out.println(">>>parsing url from link:"+url);
+			//System.out.println(">>>parsing url from link:"+url);
 		    String s = ParseTest.parseUrl(url,"//a");
-			if(s != null)
+			if(s != null) {
 				System.out.println(s);
-			else
-				System.out.println("no text for "+url);
+			    if(queueResults) {
+			    	resultQueue.addLast(">>>parsing url from link:"+url);
+			    	resultQueue.addLast(s);
+			    }
+			} //else
+				//System.out.println("no text for "+url);
 		}
 	}
-	public static void main(String[] args) throws Exception {
-		if(args[0].startsWith("http")) {
-			String f = args[0];
+	public static void process(String arg) throws Exception {
+		if(arg.startsWith("http")) {
+			String f = arg;
+			//System.out.println("parse url:"+f);
+		    if(queueResults)
+		    	resultQueue.addLast("parse url:"+f);
 			String s = ParseTest.parseUrl(f,"//a");
-			if(s != null)
-				System.out.println(s);
-			else
-				System.out.println("no text for "+f);
+			if(s != null) {
+				//System.out.println(s);
+			    if(queueResults)
+			    	resultQueue.addLast(s);
+			} //else
+				//System.out.println("no text for "+f);
 			parseLinks(f);
 			extractStructureUrl();
 			visited.clear();
@@ -165,24 +198,38 @@ public class ParseTest {
 			extractContentUrl();
 		} else {
 			// extract file content
-			String file = args[0];
+			String file = arg;
 			String fileTrim;
 			if(file.startsWith("file://"))
 				fileTrim = file.substring(7);
 			else
 				fileTrim = file;
 			File f = new File(fileTrim);
-			System.out.println(">>>parsing file:"+fileTrim);
+			//System.out.println(">>>parsing file:"+fileTrim);
+		    if(queueResults)
+		    	resultQueue.addLast(">>>parsing file:"+fileTrim);
 			String s = ParseTest.parseFile(f,"//a");
-			if(s != null)
-				System.out.println(s);
-			else
-				System.out.println("no text for "+f);
+			if(s != null) {
+				//System.out.println(s);
+			    if(queueResults)
+			    	resultQueue.addLast(s);
+			} //else
+				//System.out.println("no text for "+f);
 			parseLinks(f);
 			extractStructure();
 			visited.clear();
 			parseLinks(f);
 			extractContent();
 		}
+	}
+	
+	public static void main(String[] args) throws Exception {
+		queueResults = true;
+		process(args[0]);
+		String siz = "queue size="+resultQueue.size();
+		while(!resultQueue.isEmpty()) {
+			System.out.println(resultQueue.take());
+		}
+		System.out.println(siz);
 	}
 }

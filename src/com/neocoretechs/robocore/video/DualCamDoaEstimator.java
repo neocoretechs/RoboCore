@@ -1,4 +1,4 @@
-package com.neocoretechs.robocore.audio;
+package com.neocoretechs.robocore.video;
 
 public class DualCamDoaEstimator {
     private static final double SPEED_OF_SOUND = 343.0; // m/s at ~20°C
