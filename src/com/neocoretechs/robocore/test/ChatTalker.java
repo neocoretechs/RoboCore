@@ -1,0 +1,163 @@
+package com.neocoretechs.robocore.test;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.speech.AudioException;
+import javax.speech.EngineException;
+
+import org.json.JSONObject;
+import org.ros.concurrent.CancellableLoop;
+import org.ros.message.MessageListener;
+import org.ros.namespace.GraphName;
+import org.ros.node.AbstractNodeMain;
+import org.ros.node.ConnectedNode;
+import org.ros.node.Node;
+import org.ros.node.topic.Publisher;
+import org.ros.node.topic.Subscriber;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+
+import com.neocoretechs.audio.ProcessAudioBytesInterface;
+import com.neocoretechs.audio.StreamingPCMWriter;
+import com.neocoretechs.audio.StreamingWavWriter;
+import com.neocoretechs.talker.VoxHumana;
+
+import org.ros.node.NodeListener;
+
+public class ChatTalker extends AbstractNodeMain {
+	private static boolean DEBUG = true;
+	private Model model;
+	private ProcessAudioBytesInterface writer;
+	private Recognizer recognizer;
+	private VoxHumana vox = VoxHumana.getInstance();
+    private static final String USER_PROMPT = "/user_prompt";
+    private static final String LLM = "/model";
+    private String modelName;
+	private Set<String> junk = Set.of(
+		    "the",
+		    "a",
+		    "an",
+		    "uh",
+		    "um"
+		);
+
+
+    //private volatile boolean running = true;
+    //private Thread inputThread;
+    private final AtomicInteger sequenceNumber = new AtomicInteger(0);
+    
+    @Override
+    public GraphName getDefaultNodeName() {
+        return GraphName.of("chattest");
+    }
+
+    @Override
+    public void onStart(final ConnectedNode connectedNode) {
+        final Publisher<std_msgs.String> chatpub = connectedNode.newPublisher(USER_PROMPT, std_msgs.String._TYPE);
+        final Subscriber<std_msgs.String> subschat = connectedNode.newSubscriber(LLM, std_msgs.String._TYPE);
+		Map<String, String> remaps = connectedNode.getNodeConfiguration().getCommandLineLoader().getSpecialRemappings();
+		if(remaps.containsKey("__model") ) {
+			modelName = remaps.get("__model");
+		} else {
+			throw new RuntimeException("Must specify __model:=<name> to configure parameters.");
+		}
+		if(DEBUG)
+			System.out.printf("Robot reports host name as %s%n",modelName);
+        subschat.addMessageListener(
+        		new MessageListener<std_msgs.String>() {
+        			@Override
+        			public void onNewMessage(std_msgs.String msg) {
+        				System.out.println(sequenceNumber.get() + ".) " + msg.getData());
+        				String llm = msg.getData();
+        				if(DEBUG)
+        					System.out.println("LLM response:"+llm);
+        				int foreThought = llm.indexOf("</think>");
+        				if(foreThought != -1)
+        					llm = llm.substring(foreThought+8,llm.length());
+        				try {
+        					vox.doSpeak(llm);
+        				} catch (EngineException | AudioException | IllegalArgumentException | InterruptedException e) {
+        					e.printStackTrace();
+        				}
+        			}
+        		}
+        );
+
+        connectedNode.addListener(new NodeListener() {
+            @Override
+            public void onError(Node node, Throwable throwable) {
+            	System.out.println("Error "+throwable+" on node:"+node);
+            	node.shutdown();
+            }
+            @Override
+            public void onShutdown(Node node) {
+             	System.out.println("Shutdown on node:"+node);
+              	model.close();
+            	recognizer.close();
+              	try {
+					writer.close();
+				} catch (IOException e) {}
+            }
+            @Override public void onShutdownComplete(Node node) {
+               	System.exit(1);
+            }
+            @Override public void onStart(ConnectedNode node) {
+            	System.out.println("Startup on node:"+node);
+            }
+        });
+        
+    	connectedNode.executeCancellableLoop(new CancellableLoop() {		
+    		@Override
+    		protected void setup() {
+    			try {
+    				model = new Model(modelName);
+    				writer = new StreamingWavWriter(new File("testaudio.wav"),16000,1);//StreamingPCMWriter(16000, 1);
+    				recognizer = new Recognizer(model, 16000);
+    			} catch(Exception e) {
+    				throw new RuntimeException(e);
+    			}
+    		}
+
+    		@Override
+    		protected void loop() throws InterruptedException {
+    			int seq = sequenceNumber.incrementAndGet();
+    			String recog;
+				JSONObject j ;
+    			while (writer.shouldRun()) {
+    				byte[] audio = writer.take();
+    				if (recognizer.acceptWaveForm(audio,audio.length)) {
+    					recog = recognizer.getResult();
+    					if(DEBUG)
+    						System.out.println("result:"+recog);
+    					j = new JSONObject(recog);
+    					String out = j.optString("text", "");
+    					System.out.println(seq+" >>"+out);
+    					//sendMessage(chatpub, out);
+    				}
+    			}
+    			recog = recognizer.getFinalResult();
+				if(DEBUG)
+					System.out.println("final result:"+recog);
+				j = new JSONObject(recog);
+				String out = j.optString("text", "");
+    			System.out.println(seq+" >>>"+out);
+				//sendMessage(chatpub, out);
+    	}
+    });
+    }
+    private void sendMessage(Publisher<std_msgs.String> chatpub, String line) {
+		if(line != null && !line.isBlank() && !line.isEmpty()) {
+			line = line.trim();
+			if(junk.contains(line.toLowerCase()))
+				    return;
+			std_msgs.String sm = chatpub.newMessage();
+			sm.setData(line);
+			System.out.println("publishing to "+chatpub);
+			chatpub.publish(sm);
+		}
+    }
+}
