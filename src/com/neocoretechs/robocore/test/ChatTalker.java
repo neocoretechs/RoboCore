@@ -27,7 +27,14 @@ import com.neocoretechs.audio.StreamingWavWriter;
 import com.neocoretechs.talker.VoxHumana;
 
 import org.ros.node.NodeListener;
-
+/**
+ * Employ the Vosk speech recognizer and VoxHumana speech synthesizer to communicate with remote LLM node.
+ * The {@link ProcessAudioBytesInterface} can be used to instantiate in {@link StreamingPCMWriter} or {@link StreamingWavWriter}
+ * based on the Java Sound API. The VoxHumana JAR contains the necessary Vosk classes leaving only the
+ * Vosk model which must be loaded from a remote source. In the case the __model command line remapping 
+ * supplies the location of the model.
+ * @author Jonathan Groff Copyright (c) NeoCoreTechs 2026
+ */
 public class ChatTalker extends AbstractNodeMain {
 	private static boolean DEBUG = true;
 	private Model model;
@@ -44,7 +51,7 @@ public class ChatTalker extends AbstractNodeMain {
 		    "uh",
 		    "um"
 		);
-
+	private volatile boolean isModelTalking = false;
 
     //private volatile boolean running = true;
     //private Thread inputThread;
@@ -79,7 +86,9 @@ public class ChatTalker extends AbstractNodeMain {
         				if(foreThought != -1)
         					llm = llm.substring(foreThought+8,llm.length());
         				try {
+        					isModelTalking = true;
         					vox.doSpeak(llm);
+        					isModelTalking = false;
         				} catch (EngineException | AudioException | IllegalArgumentException | InterruptedException e) {
         					e.printStackTrace();
         				}
@@ -115,8 +124,8 @@ public class ChatTalker extends AbstractNodeMain {
     		protected void setup() {
     			try {
     				model = new Model(modelName);
-    				writer = new StreamingWavWriter(new File("testaudio.wav"),16000,1);//StreamingPCMWriter(16000, 1);
-    				recognizer = new Recognizer(model, 16000);
+     				recognizer = new Recognizer(model, 16000);
+    				writer = new StreamingPCMWriter(16000, 1);//StreamingWavWriter(new File("testaudio.wav"),16000,1);//
     			} catch(Exception e) {
     				throw new RuntimeException(e);
     			}
@@ -129,6 +138,8 @@ public class ChatTalker extends AbstractNodeMain {
 				JSONObject j ;
     			while (writer.shouldRun()) {
     				byte[] audio = writer.take();
+    				if(isModelTalking)
+    					continue;
     				if (recognizer.acceptWaveForm(audio,audio.length)) {
     					recog = recognizer.getResult();
     					if(DEBUG)
@@ -136,7 +147,7 @@ public class ChatTalker extends AbstractNodeMain {
     					j = new JSONObject(recog);
     					String out = j.optString("text", "");
     					System.out.println(seq+" >>"+out);
-    					//sendMessage(chatpub, out);
+    					sendMessage(chatpub, out);
     				}
     			}
     			recog = recognizer.getFinalResult();
@@ -145,7 +156,7 @@ public class ChatTalker extends AbstractNodeMain {
 				j = new JSONObject(recog);
 				String out = j.optString("text", "");
     			System.out.println(seq+" >>>"+out);
-				//sendMessage(chatpub, out);
+				sendMessage(chatpub, out);
     	}
     });
     }
