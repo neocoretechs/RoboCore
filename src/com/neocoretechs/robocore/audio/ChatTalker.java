@@ -1,4 +1,4 @@
-package com.neocoretechs.robocore.test;
+package com.neocoretechs.robocore.audio;
 
 import java.io.File;
 import java.io.IOException;
@@ -29,11 +29,12 @@ import com.neocoretechs.talker.VoxHumana;
 import org.ros.node.NodeListener;
 /**
  * Employ the Vosk speech recognizer and VoxHumana speech synthesizer to communicate with remote LLM node.
+ * This class presupposes that the mic and speakers are on the same node.
  * The {@link ProcessAudioBytesInterface} can be used to instantiate in {@link StreamingPCMWriter} or {@link StreamingWavWriter}
  * based on the Java Sound API. The VoxHumana JAR contains the necessary Vosk classes leaving only the
  * Vosk model which must be loaded from a remote source. In the case the __model command line remapping 
  * supplies the location of the model.
- * @author Jonathan Groff Copyright (c) NeoCoreTechs 2026
+ * @author Jonathan Groff Copyright (C) NeoCoreTechs 2026
  */
 public class ChatTalker extends AbstractNodeMain {
 	private static boolean DEBUG = true;
