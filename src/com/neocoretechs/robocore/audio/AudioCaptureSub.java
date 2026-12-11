@@ -35,7 +35,7 @@ import std_msgs.ByteMultiArray;
  * @author Jonathan Groff Copyright (C) NeoCoreTechs 2026
  */
 public class AudioCaptureSub extends AbstractNodeMain implements ProcessAudioBytesInterface {
-	private static boolean DEBUG = false;
+	private static boolean DEBUG = true;
 	private static final String PCM_CAPTURE = "/pcmcapture";
 	private volatile boolean isModelTalking = false;
 	volatile boolean shouldRun = true;
@@ -90,9 +90,9 @@ public class AudioCaptureSub extends AbstractNodeMain implements ProcessAudioByt
 				new MessageListener<std_msgs.ByteMultiArray>() {
 					@Override
 					public void onNewMessage(std_msgs.ByteMultiArray msg) {
-						if(DEBUG)
-							System.out.println(this.getClass().getName()+">>"+sequenceNumber.incrementAndGet() + ".) " + msg.getData());
 						if(!isModelTalking) {
+							if(DEBUG)
+								System.out.println(this.getClass().getName()+">>"+sequenceNumber.incrementAndGet() + ".) " + msg.getData());
 							ByteBuffer llm = msg.getData();
 							byte[] b = llm.array();
 							try {
@@ -160,5 +160,8 @@ public class AudioCaptureSub extends AbstractNodeMain implements ProcessAudioByt
 	
 	public void setModelTalking(boolean isTalking) {
 		isModelTalking = isTalking;
+	}
+	public boolean modelTalking() {
+		return isModelTalking;
 	}
 }

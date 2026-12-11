@@ -26,10 +26,11 @@ import org.ros.node.NodeListener;
  * @author Jonathan Groff Copyright (C) NeoCoreTechs 2026
  */
 public class AudioCapturePub extends AbstractNodeMain {
-	private static boolean DEBUG = false;
+	private static boolean DEBUG = true;
 	private ProcessAudioBytesInterface writer;
     private static final String PCM_CAPTURE = "/pcmcapture";
     public String captureDevice = "Jack Mic (Realtek(R) Audio)";
+    private static long onTime;
 
     //private volatile boolean running = true;
     //private Thread inputThread;
@@ -85,15 +86,39 @@ public class AudioCapturePub extends AbstractNodeMain {
     		protected void loop() throws InterruptedException {
     			while (writer.shouldRun()) {
     				byte[] audio = writer.take();
-    	 			int seq = sequenceNumber.incrementAndGet();
-    	 			if(DEBUG)
-    	 				System.out.println(seq+".) "+audio.length);
-    				ByteMultiArray bma = pcmpub.newMessage();
-    				bma.setData(ByteBuffer.wrap(audio));
-    				pcmpub.publish(bma);
+    				if(hasSignal(audio, audio.length, 100.0)) {
+    					int seq = sequenceNumber.incrementAndGet();
+    					if(DEBUG)
+    						System.out.println(seq+".) "+audio.length);
+    					ByteMultiArray bma = pcmpub.newMessage();
+    					bma.setData(ByteBuffer.wrap(audio));
+    					pcmpub.publish(bma);
+    				}
     			}
-    	}
+    		}
     });
     }
- 
+    /**
+     * RMS gate
+     * @param pcm bytes from capture
+     * @param bytesRead number read
+     * @param threshold gate threshold
+     * @return true if sample good to go
+     */
+    private static boolean hasSignal(byte[] pcm, int bytesRead, double threshold) {
+    	if(System.currentTimeMillis() - onTime < 5000)
+    		return true;
+        long sum = 0;
+        int samples = bytesRead / 2;
+        for (int i = 0; i < bytesRead; i += 2) {
+            short sample = (short)(((pcm[i + 1] & 0xFF) << 8)
+                                 |  (pcm[i] & 0xFF));
+            sum += (long)sample * sample;
+        }
+        double rms = Math.sqrt((double)sum / samples);
+        boolean gateOff = rms >= threshold;
+        if(gateOff)
+        	onTime = System.currentTimeMillis();
+        return gateOff;
+    }
 }
