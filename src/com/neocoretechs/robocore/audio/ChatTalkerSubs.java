@@ -1,13 +1,12 @@
 package com.neocoretechs.robocore.audio;
 
-import java.io.File;
+import java.beans.PropertyVetoException;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.List;
+
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.speech.AudioException;
@@ -30,6 +29,7 @@ import com.neocoretechs.audio.ProcessAudioBytesInterface;
 import com.neocoretechs.audio.StreamingPCMWriter;
 import com.neocoretechs.audio.StreamingWavWriter;
 import com.neocoretechs.audio.SynchronizedThreadManager;
+import com.neocoretechs.robocore.machine.bridge.CircularBlockingDeque;
 import com.neocoretechs.talker.VoxHumana;
 
 import std_msgs.ByteMultiArray;
@@ -164,7 +164,23 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     					String out = j.optString("text", "");
     					if(DEBUG || DISPLAY)
     						System.out.println(seq+" >>"+out);
-    					sendMessage(chatpub, out);
+    					// process localized commands here, dont send them on to model.
+    					// Vosk loves the the
+    					if(out.startsWith("volume up") || out.startsWith("volume down") ||
+    					   out.startsWith("the volume up") || out.startsWith("the volume down")) {
+    						try {
+    							float vol = vox.getVolume();
+    							float volNew = vox.setVolume(out);
+    							if(vol == volNew)
+    								System.out.println("<<< Volume was unchanged despite directive! >>>");
+    							else
+    								System.out.println("<<< Volume changed to "+volNew+" >>>");
+    						} catch (PropertyVetoException e) {
+    							System.out.println("<< Volume unchanged due to exception "+e+" >>>");
+    						}
+    					} else {
+    						sendMessage(chatpub, out);
+    					}
     				}
     			}
     			recog = recognizer.getFinalResult();
@@ -192,7 +208,7 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     }
 
     static final class VoxTalk implements Runnable {
-    	private final BlockingQueue<String> queue = new LinkedBlockingQueue<>();
+    	private final CircularBlockingDeque<String> queue = new CircularBlockingDeque<>(16);
     	private volatile boolean shouldRun = true;
     	private VoxHumana vox;
     	private AudioCaptureSub writer;
@@ -211,13 +227,17 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     					llm = llm.substring(foreThought+8,llm.length());
     				vox.doSpeak(llm);
     				((AudioCaptureSub)writer).setModelTalking(false);
-    			} catch (InterruptedException | EngineException | AudioException | IllegalArgumentException e) {
+    			} catch (InterruptedException ie) { 
     				shouldRun = false;
+    				System.out.println("vox processing thread interrupted, exiting...");
+    			} catch(EngineException | AudioException | IllegalArgumentException e) {
+    				System.out.println("vox processing thread encountered an exception..."+e);
+      				e.printStackTrace();
     			}
     		}	
     	}
     	public void addQueue(String text) {
-    		queue.add(text);
+    		queue.addLast(text);
     	}
     	public void close() {
     		Thread.currentThread().interrupt();

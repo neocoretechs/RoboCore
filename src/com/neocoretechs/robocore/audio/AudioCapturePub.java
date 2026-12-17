@@ -31,6 +31,7 @@ public class AudioCapturePub extends AbstractNodeMain {
     private static final String PCM_CAPTURE = "/pcmcapture";
     public String captureDevice = "Jack Mic (Realtek(R) Audio)";
     private static long onTime;
+    private double threshold = 100.0;
 
     //private volatile boolean running = true;
     //private Thread inputThread;
@@ -51,6 +52,13 @@ public class AudioCapturePub extends AbstractNodeMain {
 		} else {
 			System.out.println("Capture device set to default:"+captureDevice);
 		}
+      	if(remaps.containsKey("__threshold") ) {
+    		String dt = remaps.get("__threshold");
+    		threshold = Double.parseDouble(dt);
+    		System.out.println("Threshold set to:"+threshold);
+    	} else {
+    		System.out.println("Threshold set to default:"+threshold);
+    	}
         connectedNode.addListener(new NodeListener() {
             @Override
             public void onError(Node node, Throwable throwable) {
@@ -86,7 +94,7 @@ public class AudioCapturePub extends AbstractNodeMain {
     		protected void loop() throws InterruptedException {
     			while (writer.shouldRun()) {
     				byte[] audio = writer.take();
-    				if(hasSignal(audio, audio.length, 100.0)) {
+    				if(hasSignal(audio, audio.length, threshold)) {
     					int seq = sequenceNumber.incrementAndGet();
     					if(DEBUG)
     						System.out.println(seq+".) "+audio.length);
