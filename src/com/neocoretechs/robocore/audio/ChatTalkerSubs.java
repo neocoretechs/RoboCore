@@ -357,7 +357,7 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     private void sendMessage(Publisher<std_msgs.String> chatpub, String line) {
     	if(line != null && !line.isBlank() && !line.isEmpty()) {
     		line = line.trim();
-    		if(junk.equals(line.toLowerCase()))
+    		if(junk.contains(line.toLowerCase()))
     			return;
     		std_msgs.String sm = chatpub.newMessage();
     		sm.setData(line);
