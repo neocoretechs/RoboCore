@@ -2,20 +2,16 @@ package com.neocoretechs.robocore.propulsion;
 
 import java.io.IOException;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.SubmissionPublisher;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.ros.concurrent.CancellableLoop;
 
 import java.util.stream.Collectors;
@@ -39,16 +35,11 @@ import org.ros.node.topic.Subscriber;
 import org.ros.node.topic.SubscriberListener;
 
 import com.neocoretechs.robocore.AuxGPIOControl;
-import com.neocoretechs.robocore.RosArrayUtilities;
 import com.neocoretechs.robocore.SynchronizedThreadManager;
-import com.neocoretechs.robocore.PID.MotionPIDController;
 
 import com.neocoretechs.robocore.config.Robot;
 import com.neocoretechs.robocore.config.RobotInterface;
-import com.neocoretechs.robocore.config.AxisInterface;
 import com.neocoretechs.robocore.config.DeviceEntry;
-import com.neocoretechs.robocore.config.POVAxis;
-import com.neocoretechs.robocore.config.POVAxis.POVType;
 
 import com.neocoretechs.robocore.machine.bridge.CircularBlockingDeque;
 

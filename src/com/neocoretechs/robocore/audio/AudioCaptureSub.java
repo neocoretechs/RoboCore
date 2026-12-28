@@ -35,7 +35,7 @@ import std_msgs.ByteMultiArray;
  * @author Jonathan Groff Copyright (C) NeoCoreTechs 2026
  */
 public class AudioCaptureSub extends AbstractNodeMain implements ProcessAudioBytesInterface {
-	private static boolean DEBUG = true;
+	private static boolean DEBUG = false;
 	private static final String PCM_CAPTURE = "/pcmcapture";
 	private volatile boolean isModelTalking = false;
 	volatile boolean shouldRun = true;

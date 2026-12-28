@@ -26,7 +26,7 @@ import org.ros.node.NodeListener;
  * @author Jonathan Groff Copyright (C) NeoCoreTechs 2026
  */
 public class AudioCapturePub extends AbstractNodeMain {
-	private static boolean DEBUG = true;
+	private static boolean DEBUG = false;
 	private ProcessAudioBytesInterface writer;
     private static final String PCM_CAPTURE = "/pcmcapture";
     public String captureDevice = "Jack Mic (Realtek(R) Audio)";

@@ -31,8 +31,9 @@ import com.neocoretechs.audio.StreamingWavWriter;
 import com.neocoretechs.audio.SynchronizedThreadManager;
 import com.neocoretechs.robocore.machine.bridge.CircularBlockingDeque;
 import com.neocoretechs.talker.VoxHumana;
+import com.neocoretechs.talker.VoxHumana.percentVals;
 
-import std_msgs.ByteMultiArray;
+import trajectory_msgs.ComeToHeadingStamped;
 
 import org.ros.node.NodeListener;
 /**
@@ -63,9 +64,10 @@ public class ChatTalkerSubs extends AbstractNodeMain {
 		    "a",
 		    "an",
 		    "uh",
+		    "is",
 		    "um"
 		);
-
+	
     //private volatile boolean running = true;
     //private Thread inputThread;
     private final AtomicInteger sequenceNumber = new AtomicInteger(0);
@@ -78,6 +80,7 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     @Override
     public void onStart(final ConnectedNode connectedNode) {
     	final Publisher<std_msgs.String> chatpub = connectedNode.newPublisher(USER_PROMPT, std_msgs.String._TYPE);
+    	final Publisher<trajectory_msgs.ComeToHeadingStamped> subsmodelmove = connectedNode.newPublisher("/model_commands/move", ComeToHeadingStamped._TYPE);
     	final Subscriber<std_msgs.String> subschat = connectedNode.newSubscriber(LLM, std_msgs.String._TYPE);
 
     	Map<String, String> remaps = connectedNode.getNodeConfiguration().getCommandLineLoader().getSpecialRemappings();
@@ -164,23 +167,9 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     					String out = j.optString("text", "");
     					if(DEBUG || DISPLAY)
     						System.out.println(seq+" >>"+out);
-    					// process localized commands here, dont send them on to model.
-    					// Vosk loves the the
-    					if(out.startsWith("volume up") || out.startsWith("volume down") ||
-    					   out.startsWith("the volume up") || out.startsWith("the volume down")) {
-    						try {
-    							float vol = vox.getVolume();
-    							float volNew = vox.setVolume(out);
-    							if(vol == volNew)
-    								System.out.println("<<< Volume was unchanged despite directive! >>>");
-    							else
-    								System.out.println("<<< Volume changed to "+volNew+" >>>");
-    						} catch (PropertyVetoException e) {
-    							System.out.println("<< Volume unchanged due to exception "+e+" >>>");
-    						}
-    					} else {
-    						sendMessage(chatpub, out);
-    					}
+    					// process potential localized commands here, dont send them on to model.
+    					if(!processCommand(out))
+    							sendMessage(chatpub, out);
     				}
     			}
     			recog = recognizer.getFinalResult();
@@ -190,14 +179,185 @@ public class ChatTalkerSubs extends AbstractNodeMain {
     			String out = j.optString("text", "");
     			if(DEBUG || DISPLAY)
     				System.out.println(seq+" >>>"+out);
-    			sendMessage(chatpub, out);
+				if(!processCommand(out))
+					sendMessage(chatpub, out);
     		}
     	});
     }
+
+    /**
+     * Process potential command locally, not to be forwarded to model
+     * @param command potential command
+     * @return true if command encountered 
+     */
+    private boolean processCommand(String command) {
+      	if(command != null && !command.isBlank() && !command.isEmpty()) {
+    		command = command.trim();
+    		if(junk.equals(command.toLowerCase()))
+    			return false;
+    	} else
+    		return false;
+    	if(command.startsWith("volume up") || command.startsWith("volume down")) {
+    		try {
+    			float vol = vox.getVolume();
+    			float volNew = vox.setVolume(command);
+    			if(vol == volNew)
+    				System.out.println("<<< Volume was unchanged despite directive! >>>");
+    			else
+    				System.out.println("<<< Volume changed to "+volNew+" >>>");
+    			return true;
+    		} catch (PropertyVetoException e) {
+    			System.out.println("<< Volume unchanged due to exception "+e+" >>>");
+    			return true;
+    		}
+    	} else {
+    		if(command.equals("engage follow")) {
+    			return true;
+    		} else {
+    			if(command.equals("disengage follow")) {
+    				return true;
+    			} else {
+    				if(command.equals("stop")) {
+    					return true;
+    				} else {
+    					if(command.startsWith("forward") || command.startsWith("backward")) {
+    						processMoveDirective(command);
+    						return true;
+    					}
+    				}
+    			}
+    		}
+    	}
+    	return false;
+    }
+    /**
+     * 
+     * @param command
+     */
+    private void processMoveDirective(String command) {
+    	String[] pc = command.split(" ");
+    	if(pc[0].equals("forward")) {
+    		if(pc.length > 1) {
+    			switch(pc[1]) {
+    			case "left": // forward left X degrees Y percent
+    				if(pc.length > 4) {
+    					try { // forward left X degrees Y (percent)
+    						percentVals pctd = percentVals.valueOf(pc[2]);
+    						if(pc[3].equals("degrees")) {
+    							try { // forward left X degrees Y (percent)
+    								percentVals pctp = percentVals.valueOf(pc[4]);
+    							} catch(IllegalArgumentException iae) {
+    								break;
+    							}
+    						}
+    					} catch(IllegalArgumentException iae) {
+    						break;
+    					}
+    				}
+    				break;
+    			case "right": // forward right X degrees Y percent
+    				if(pc.length > 4) {
+    					try { // forward right X  degrees Y (percent)
+    						percentVals pctd = percentVals.valueOf(pc[2]);
+    						if(pc[3].equals("degrees")) {
+    							try { // forward right X degrees Y (percent)
+    								percentVals pctp = percentVals.valueOf(pc[4]);
+    							} catch(IllegalArgumentException iae) {
+    								break;
+    							}
+    						}
+    					} catch(IllegalArgumentException iae) {
+    						break;
+    					}
+    				}
+    				break;
+    			default:
+    				try { // forward X (percent)
+    					percentVals pctv = percentVals.valueOf(pc[1]);
+    				} catch(IllegalArgumentException iae) {
+    					break;
+    				}
+    			}
+    		}
+    	} else {
+    		if(pc[0].equals("back") || pc[0].equals("backward")) {
+    			if(pc.length > 1) {
+    				switch(pc[1]) {
+    				case "left": // back left X degrees Y percent
+    					if(pc.length > 4) {
+    						try { // back left X degrees Y (percent)
+    							percentVals pctd = percentVals.valueOf(pc[2]);
+    							if(pc[3].equals("degrees")) {
+    								try { // back left X degrees Y (percent)
+    									percentVals pctp = percentVals.valueOf(pc[4]);
+    								} catch(IllegalArgumentException iae) {
+    									break;
+    								}
+    							}
+    						} catch(IllegalArgumentException iae) {
+    							break;
+    						}
+    					}
+    					break;
+    				case "right": // back right X degrees Y percent
+    					if(pc.length > 4) {
+    						try { // back right X degrees Y (percent)
+    							percentVals pctd = percentVals.valueOf(pc[2]);
+    							if(pc[3].equals("degrees")) {
+    								try { // back right X degrees Y (percent)
+    									percentVals pctp = percentVals.valueOf(pc[4]);
+    								} catch(IllegalArgumentException iae) {
+    									break;
+    								}
+    							}
+    						} catch(IllegalArgumentException iae) {
+    							break;
+    						}
+    					}
+    					break;
+    				default:
+    					try { // back X (percent)
+    						percentVals pctv = percentVals.valueOf(pc[1]);
+    					} catch(IllegalArgumentException iae) {
+    						break;
+    					}
+    				}
+    			}
+    		} else {
+    			if(pc[0].equals("pivot")) {
+    				if(pc.length > 1) {
+    					switch(pc[1]) {
+    					case "left": // pivot left X percent
+    						if(pc.length > 3) {
+    							try { // pivot left X (percent)
+    								percentVals pctp = percentVals.valueOf(pc[2]);
+    							} catch(IllegalArgumentException iae) {
+    								break;
+    							}
+    						}
+    						break;
+    					case "right": // pivot right X percent
+    						if(pc.length > 3) {
+    							try { // pivot right X (percent)
+    								percentVals pctp = percentVals.valueOf(pc[2]);
+    							} catch(IllegalArgumentException iae) {
+    								break;
+    							}
+    						}
+    						break;
+    					default:
+    						break;
+    					}
+    				}
+    			}
+    		}
+    	}
+    }
+
     private void sendMessage(Publisher<std_msgs.String> chatpub, String line) {
     	if(line != null && !line.isBlank() && !line.isEmpty()) {
     		line = line.trim();
-    		if(junk.contains(line.toLowerCase()))
+    		if(junk.equals(line.toLowerCase()))
     			return;
     		std_msgs.String sm = chatpub.newMessage();
     		sm.setData(line);
